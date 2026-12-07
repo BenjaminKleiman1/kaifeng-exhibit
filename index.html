@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Change this line to the real title too: link previews and search engines read it, not data.js. -->
+<title>Kaifeng Jews</title>
+<meta name="theme-color" content="#f4eee2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1613" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark"><!-- the first paint is already dark at night, before style.css arrives -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='%23a3301c'/%3E%3Crect x='5' y='5' width='22' height='22' fill='none' stroke='%23f4eee2' stroke-width='1.2'/%3E%3C/svg%3E">
+<script>
+  /* Apply a saved language before the first paint, so Chinese readers never see English flash first. */
+  try { if (localStorage.getItem("site-lang") === "zh") { document.documentElement.lang = "zh-Hans"; document.documentElement.dataset.lang = "zh"; } } catch (e) {}
+  document.documentElement.classList.add("js");
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- the web fonts load without holding up the page: where Google is slow or blocked (as in mainland China) the page still opens, in the system serif fonts -->
+<link id="webfonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400&family=Noto+Serif+SC:wght@400..600&display=swap" media="print" onload="this.media='all'" onerror="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a class="skip" href="#entries" data-i18n="skip">Skip to entries</a>
+
+<header class="top">
+  <a class="brand fade" href="#" data-i18n="site_name">Kaifeng Jews</a>
+  <div class="lang" role="group" aria-label="Language" data-lang-group>
+    <button type="button" class="lang-opt" data-l="en" lang="en" aria-label="English" aria-pressed="true"><span>EN</span></button>
+    <span class="lang-sep" aria-hidden="true"></span>
+    <button type="button" class="lang-opt" data-l="zh" lang="zh-Hans" aria-pressed="false"><span>中文</span></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero fade">
+    <!-- an uncarved seal: a worn cinnabar block with one inner border line, deliberately with nothing inside -->
+    <svg class="seal" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="seal-wear" x="-4%" y="-4%" width="108%" height="108%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -22 16.2" result="specks"/>
+          <feComposite in="SourceGraphic" in2="specks" operator="in" result="worn"/>
+          <feDisplacementMap in="worn" in2="n" scale="0.9" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      <path filter="url(#seal-wear)" fill="currentColor" fill-rule="evenodd"
+        d="M2.5 1h43A1.5 1.5 0 0 1 47 2.5v43a1.5 1.5 0 0 1-1.5 1.5h-43A1.5 1.5 0 0 1 1 45.5v-43A1.5 1.5 0 0 1 2.5 1z M5.5 5.5v37h37v-37z M7 7h34v34H7z"/>
+    </svg>
+    <h1 data-i18n="title">Kaifeng Jews</h1>
+    <p class="subtitle" data-i18n="subtitle"></p>
+    <div class="rule" aria-hidden="true"></div>
+    <p class="intro" data-i18n="intro"></p>
+  </section>
+
+  <section class="gallery" id="entries" aria-labelledby="entries-h" tabindex="-1">
+    <div class="gallery-head fade">
+      <h2 id="entries-h" data-i18n="entries_label">Entries</h2>
+      <span class="count" id="count"></span>
+    </div>
+    <!-- the cards: one grid, or a captioned grid per group when data.js has group lines -->
+    <div class="catalogue fade" id="cards"></div>
+  </section>
+
+  <!-- the bibliography: shown only when data.js lists sources; always in English -->
+  <section class="sources" id="sources" aria-labelledby="sources-h" hidden>
+    <div class="sources-head fade">
+      <h2 id="sources-h" data-i18n="sources_label">Sources</h2>
+    </div>
+    <ul class="source-list fade" id="source-list" role="list" lang="en"></ul>
+  </section>
+</main>
+
+<footer class="foot fade">
+  <p data-i18n="footer"></p>
+</footer>
+
+<dialog class="detail" id="detail" aria-labelledby="d-title">
+  <article class="sheet">
+    <div class="sheet-bar">
+      <span class="d-no" id="d-no" aria-hidden="true"></span>
+      <div class="lang" role="group" aria-label="Language" data-lang-group>
+        <button type="button" class="lang-opt" data-l="en" lang="en" aria-label="English" aria-pressed="true"><span>EN</span></button>
+        <span class="lang-sep" aria-hidden="true"></span>
+        <button type="button" class="lang-opt" data-l="zh" lang="zh-Hans" aria-pressed="false"><span>中文</span></button>
+      </div>
+      <button type="button" class="close" id="close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="d-inner fade" id="d-inner" tabindex="0" role="region" aria-labelledby="d-title">
+      <figure class="d-figure" id="d-figure"></figure>
+      <!-- the entry's group, small above its title (hidden when the entry has no group) -->
+      <hgroup class="d-head">
+        <p class="d-group" id="d-group" hidden></p>
+        <h2 class="d-title" id="d-title"></h2>
+      </hgroup>
+      <div class="d-body" id="d-body"></div>
+      <!-- the entry's short source line, e.g. "Sources: Laytner 30; Eber 32." (hidden when the entry has none) -->
+      <p class="d-cite" id="d-cite" hidden></p>
+      <!-- the entries either side of this one (script.js fills it; one side is empty at the first and last entry) -->
+      <nav class="d-nav" id="d-nav" aria-label="Entries"></nav>
+      <button type="button" class="d-done" id="d-done" data-i18n="back">Back to entries</button>
+    </div>
+  </article>
+</dialog>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

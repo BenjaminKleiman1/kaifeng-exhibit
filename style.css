@@ -1,0 +1,389 @@
+/* VOICE scholarly, quiet, museum-exhibit
+   IDEA an exhibition catalogue: ivory pages, numbered object plates with captions, an uncarved cinnabar seal
+   PICTURE each card is a catalogue plate: picture in a fine mount, catalogue number, title and summary as its label
+   COLOUR warm ivory paper, ink-dark text, one cinnabar red accent used sparingly; at night, ink-brown with ivory text
+   TYPE EB Garamond for English, Noto Serif SC for Chinese, each tuned for size, weight and leading
+   LAYOUT title page across the top, then a grid of plates; detail opens as a centred sheet (a bottom sheet on phones) */
+
+/* ---- colour and type tokens ---- */
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#f4eee2,#1a1613);
+  --plate:light-dark(#fbf8f1,#221d19);
+  --sheet:light-dark(#fbf8f1,#28221d);        /* the open detail sheet: at night one step above the plates */
+  --ink:light-dark(#221c17,#ece4d4);
+  --muted:light-dark(#6b6157,#a99e8e);
+  --line:light-dark(#dcd1bf,#3a322b);
+  --sheet-edge:light-dark(#dcd1bf,#4b4138);
+  --slot:light-dark(#ebe3d4,#2b2520);
+  --cinnabar:light-dark(#a3301c,#d8705a);     /* the one accent; at night a softer vermilion that keeps AA contrast */
+  --seal:light-dark(#a3301c,#b5452f);         /* the seal stays pigment at night, not light */
+  --shadow:light-dark(rgba(60,40,20,.14),rgba(0,0,0,.45));
+  --en:"EB Garamond","Garamond","Times New Roman",serif;
+  --zh:"Noto Serif SC","Songti SC","SimSun","EB Garamond",serif;
+  --font:var(--en);
+  --lh:1.65;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --gutter:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .22 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--img-dim:.88}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--img-dim:.88}}
+:root[data-lang=zh]{--font:var(--zh);--lh:1.9;text-autospace:normal}
+
+/* Older browsers without light-dark() (e.g. Safari before 17.5) get the same palette spelled out */
+@supports not (color:light-dark(#000,#fff)){
+  :root{--paper:#f4eee2;--plate:#fbf8f1;--sheet:#fbf8f1;--ink:#221c17;--muted:#6b6157;--line:#dcd1bf;--sheet-edge:#dcd1bf;--slot:#ebe3d4;--cinnabar:#a3301c;--seal:#a3301c;--shadow:rgba(60,40,20,.14)}
+  :root[data-theme=dark]{--paper:#1a1613;--plate:#221d19;--sheet:#28221d;--ink:#ece4d4;--muted:#a99e8e;--line:#3a322b;--sheet-edge:#4b4138;--slot:#2b2520;--cinnabar:#d8705a;--seal:#b5452f;--shadow:rgba(0,0,0,.45)}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme=light]){--paper:#1a1613;--plate:#221d19;--sheet:#28221d;--ink:#ece4d4;--muted:#a99e8e;--line:#3a322b;--sheet-edge:#4b4138;--slot:#2b2520;--cinnabar:#d8705a;--seal:#b5452f;--shadow:rgba(0,0,0,.45)}
+  }
+}
+
+/* ---- base ---- */
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px}   /* scroll-padding keeps skip-link and focus targets clear of the sticky header */
+html.locked{overflow:hidden;overscroll-behavior:none}                                /* page behind an open entry */
+html.locked body{padding-right:var(--sbw,0px)}                                       /* stands in for the hidden scrollbar, so nothing shifts */
+body{
+  margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;
+  color:var(--ink);font:19px/var(--lh) var(--font);
+  background-color:var(--paper);
+  background-image:var(--texture);
+  overflow-x:clip;overflow-wrap:break-word;
+}
+:root[data-lang=zh] body{font-size:17px}
+h1,h2,h3,h4{font-weight:500;margin:0;text-wrap:balance}
+:root[data-lang=zh] :is(h1,h2,h3,h4){font-weight:600;letter-spacing:.04em}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cinnabar);outline-offset:3px;border-radius:2px}
+:root[data-lang=zh] em{font-style:normal}   /* Chinese has no italic */
+/* Chinese inside English text: matching serif, never slanted, sized to Garamond's capitals */
+.cjk{font-family:var(--zh);font-style:normal;font-size:.92em;letter-spacing:0}
+
+.skip{position:absolute;left:16px;top:-80px;z-index:50;background:var(--ink);color:var(--paper);padding:10px 16px;text-decoration:none}
+.skip:focus{top:max(12px,env(safe-area-inset-top))}
+
+/* ---- fades: first reveal and language switch ---- */
+.fade{transition:opacity .22s var(--ease)}
+.swapping .fade{opacity:0}
+.swapping{overflow-anchor:none}   /* script.js keeps the reader's place; stop the browser correcting twice */
+/* hold the page until its text and fonts are ready; the delayed animation is a failsafe if script.js never runs */
+.js:not(.ready) .fade:not(.d-inner){opacity:0;animation:reveal 0s 2.5s forwards}
+
+/* ---- header ---- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(12px,env(safe-area-inset-top)) max(var(--gutter),calc((100% - 1240px) / 2)) 12px;background-color:transparent;border-bottom:1px solid transparent;transition:background-color .35s var(--ease),border-color .35s var(--ease)}
+.top.scrolled{background-color:color-mix(in srgb,var(--paper) 88%,transparent);border-bottom-color:var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;min-height:44px;font-size:19px;line-height:1.25;text-decoration:none;letter-spacing:.01em;text-wrap:balance}
+:root[data-lang=zh] .brand{font-size:16px;letter-spacing:.08em}
+
+/* language switch: two typographic labels; a cinnabar underline travels to the current one */
+.lang{display:inline-flex;align-items:center;flex:none;white-space:nowrap}
+.lang-opt{display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:var(--muted);font:16px/1 var(--en);letter-spacing:.06em;cursor:pointer;transition:color .3s var(--ease);-webkit-tap-highlight-color:transparent}
+.lang-opt[data-l=zh]{font-family:var(--zh);font-size:15px;letter-spacing:.02em}
+.lang-opt span{position:relative;padding:4px 0}
+.lang-opt span::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--cinnabar);transform:scaleX(0);transition:transform .45s var(--ease)}
+.lang-opt[data-l=en] span::after{transform-origin:right}
+.lang-opt[data-l=zh] span::after{transform-origin:left}
+.lang-opt[aria-pressed=true]{color:var(--ink);cursor:default}
+.lang-opt[aria-pressed=true] span::after{transform:scaleX(1)}
+.lang-opt:focus-visible{outline-offset:-2px}
+.lang-sep{width:1px;height:14px;background:var(--line)}
+
+/* ---- title page ---- */
+main{flex:1;width:100%;max-width:calc(1240px + 2 * var(--gutter));margin:0 auto;padding:0 var(--gutter)}
+.hero{padding:clamp(48px,9vw,112px) 0 clamp(36px,5vw,56px);text-align:center;display:flex;flex-direction:column;align-items:center}
+.seal{display:block;width:48px;height:48px;margin-bottom:28px;color:var(--seal);transform:rotate(-3deg);overflow:visible}
+.hero h1{font-size:clamp(44px,7vw,80px);line-height:1.04;letter-spacing:-.015em}
+:root[data-lang=zh] .hero h1{font-size:clamp(38px,6vw,68px);line-height:1.2;letter-spacing:.08em;font-weight:500}
+.subtitle{font-style:italic;font-size:clamp(20px,2.4vw,24px);color:var(--muted);max-width:36em;margin:18px 0 0;text-wrap:balance}
+:root[data-lang=zh] .subtitle{font-style:normal;font-size:clamp(17px,2vw,20px);letter-spacing:.04em}
+.rule{width:min(220px,50%);height:6px;margin:32px 0 28px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);opacity:.5}
+.intro{max-width:30em;margin:0;text-wrap:balance}
+:root[data-lang=zh] .intro{max-width:32em}
+
+/* ---- gallery ---- */
+.gallery{padding-bottom:clamp(48px,7vw,96px);outline:none}
+.gallery-head,.sources-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:10px;margin-bottom:clamp(24px,3vw,36px)}
+.gallery-head h2,.sources-head h2{font-size:28px}
+:root[data-lang=zh] :is(.gallery-head,.sources-head) h2{font-size:24px}
+.count{color:var(--muted);font-size:16px;font-variant-numeric:oldstyle-nums;white-space:nowrap}
+/* one column on phones, two on tablets, three on desktop */
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,2.6vw,32px)}
+.cards .empty{grid-column:1/-1;padding:56px 16px;text-align:center;color:var(--muted);font-style:italic;border:1px solid var(--line)}
+:root[data-lang=zh] .cards .empty{font-style:normal;letter-spacing:.04em}
+.notice{margin:0 0 28px;padding:14px 18px;border:1px solid var(--cinnabar);border-left-width:4px;background:var(--plate);color:var(--ink);font-size:16px;line-height:1.6}
+.notice span{display:block;margin-top:6px;font-family:var(--zh);font-size:15px}
+
+/* groups (optional, see data.js): a caption over each group of plates, set like a plate's label (numeral above title)
+   but larger, and lighter than the ruled heading above it; a room's worth of space between groups, a little less
+   than the space before Sources, so the sections stay the larger division */
+.catalogue>*+*{margin-top:clamp(44px,6.4vw,84px)}
+/* --gh: the English size. Its line height is kept in Chinese too, so a caption is equally tall in both languages
+   and the cards below it don't shift on a language switch */
+.group-h{--gh:clamp(30px,3vw,36px);margin-bottom:clamp(18px,2.4vw,28px);font-size:var(--gh);font-weight:400;line-height:calc(var(--gh) * 1.15)}
+.group-no{display:block;margin-bottom:10px;font:400 18px/1 var(--en);color:var(--cinnabar);letter-spacing:.06em}   /* upright, like a room number; an italic I reads as a slash */
+:root[data-lang=zh] .group-h{font-style:normal;font-weight:500;font-size:clamp(25px,2.4vw,28px)}
+
+/* catalogue plate */
+.card{position:relative;height:100%;display:flex;flex-direction:column;background:var(--plate);border:1px solid var(--line);padding:12px;box-shadow:0 1px 0 var(--line);transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .45s var(--ease)}
+.thumb{position:relative;aspect-ratio:3/2;overflow:hidden;background:var(--slot)}
+.thumb::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent);pointer-events:none}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(var(--img-dim,1));transition:opacity .5s var(--ease),transform .8s var(--ease),filter .5s var(--ease)}
+.card-text{display:flex;flex-direction:column;flex:1;padding:16px 8px 6px}
+.no{display:block;margin-bottom:8px;font:italic 400 17px/1 var(--en);color:var(--cinnabar);font-variant-numeric:oldstyle-nums}
+.card-title{font-size:25px;line-height:1.15}
+:root[data-lang=zh] .card-title{font-size:20px;line-height:1.45}
+/* the title button's ::after stretches over the whole plate, so the plate is one big click target */
+.card-title button{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card-title button::after{content:"";position:absolute;inset:0;z-index:1}
+.card-title button:focus-visible{outline:none}
+.card-title button:focus-visible::after{outline:2px solid var(--cinnabar);outline-offset:5px}
+/* hover/focus hairline under each line of the title (on a span: a button lays out as one block, so it can't follow the lines) */
+:is(.card-title,.d-step) .t{background:linear-gradient(var(--cinnabar),var(--cinnabar)) 0 100%/0 1px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .55s var(--ease)}
+.card p{margin:10px 0 20px;color:var(--muted);font-size:17px;line-height:1.55;text-wrap:pretty}
+/* a plate without a summary previews the opening of its text, cut to three lines */
+.card p.excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+:root[data-lang=zh] .card p{font-size:16px;line-height:1.8}
+.more{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:16px;letter-spacing:.02em;transition:color .3s var(--ease)}
+:root[data-lang=zh] .more{font-size:15px;letter-spacing:.08em}
+.more svg{transition:transform .35s var(--ease)}
+.card:has(button:focus-visible) .card-title .t{background-size:100% 1px}
+.card:has(button:focus-visible) .more{color:var(--cinnabar)}
+
+/* empty image slot: a blank mount with printer's crop marks */
+.slot{position:relative;width:100%;height:100%;display:grid;place-items:center;background-color:var(--slot);background-image:radial-gradient(120% 90% at 50% 42%,color-mix(in srgb,var(--plate) 45%,var(--slot)),var(--slot) 72%);color:var(--muted);font-size:16px;font-style:italic;letter-spacing:.01em}
+.slot::before{--c:color-mix(in srgb,var(--ink) 32%,transparent);content:"";position:absolute;inset:clamp(10px,6%,18px);pointer-events:none;background:
+  linear-gradient(var(--c) 0 0) 0 0/12px 1px no-repeat,linear-gradient(var(--c) 0 0) 0 0/1px 12px no-repeat,
+  linear-gradient(var(--c) 0 0) 100% 0/12px 1px no-repeat,linear-gradient(var(--c) 0 0) 100% 0/1px 12px no-repeat,
+  linear-gradient(var(--c) 0 0) 0 100%/12px 1px no-repeat,linear-gradient(var(--c) 0 0) 0 100%/1px 12px no-repeat,
+  linear-gradient(var(--c) 0 0) 100% 100%/12px 1px no-repeat,linear-gradient(var(--c) 0 0) 100% 100%/1px 12px no-repeat}
+:root[data-lang=zh] .slot{font-style:normal;font-size:15px;letter-spacing:.24em}
+:root[data-lang=zh] .slot span{padding-left:.24em}   /* balances the trailing letter-spacing so 图片 stays centred */
+
+/* ---- sources: a bibliography under the same ruled heading as the entries ---- */
+/* The list is marked lang="en", so on the Chinese page the [lang=en] rules below keep EB Garamond and its italics */
+.sources{padding-bottom:clamp(48px,7vw,96px)}
+.source-list{list-style:none;margin:0;padding:0;max-width:46em;display:grid;gap:.75em;color:var(--ink);font-size:17px;line-height:1.5;font-variant-numeric:oldstyle-nums proportional-nums}
+/* hanging indent, as in a printed bibliography: the first line flush, the rest indented */
+.source-list li{padding-inline-start:2em;text-indent:-2em;text-wrap:pretty}
+/* links look like links in entry text; a long web address may break anywhere, so it wraps on phones */
+.source-list a{color:var(--cinnabar);text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}
+
+/* ---- footer: a small thick-thin rule over a colophon line ---- */
+.foot{padding:0 var(--gutter) calc(clamp(44px,6vw,72px) + env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:16px;font-style:italic;text-wrap:balance}
+.foot::before{content:"";display:block;width:56px;height:6px;margin:0 auto 20px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);opacity:.3}
+:root[data-lang=zh] .foot{font-style:normal;font-size:15px;letter-spacing:.06em}
+.foot p{margin:0}
+
+/* Noto Serif SC hairlines thin out below 16px: give small muted Chinese a touch more stroke */
+:root[data-lang=zh] :is(.card p,.more,.count,.foot,.slot,.d-figure figcaption,.d-group,.d-step-l){font-weight:500}
+
+/* ---- detail sheet ---- */
+.detail{width:min(800px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);padding:0;border:0;background:transparent;color:var(--ink);overflow:visible}
+.detail::backdrop{background:rgba(26,20,15,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+/* at night the page must visibly darken behind the sheet (explicit selectors: ::backdrop may not inherit tokens) */
+:root[data-theme=dark] .detail::backdrop{background:rgba(8,6,4,.74)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .detail::backdrop{background:rgba(8,6,4,.74)}}
+.sheet{--pad:clamp(20px,4vw,48px);position:relative;display:flex;flex-direction:column;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:hidden;background-color:var(--sheet);background-image:var(--texture);border:1px solid var(--sheet-edge);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);font:19px/var(--lh) var(--font)}
+:root[data-lang=zh] .sheet{font-size:17px}
+
+/* bar across the top of the sheet: catalogue number, language switch, close. It stays put while the text scrolls. */
+.sheet-bar{flex:none;display:flex;align-items:center;gap:4px;padding:10px 12px 10px var(--pad);border-bottom:1px solid transparent;transition:border-color .3s var(--ease)}
+.sheet.scrolled .sheet-bar{border-bottom-color:var(--line)}
+.d-no{margin-right:auto;font:italic 400 18px/1 var(--en);color:var(--cinnabar);font-variant-numeric:oldstyle-nums}
+.close{flex:none;width:44px;height:44px;display:grid;place-items:center;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--sheet-edge);background:transparent;color:var(--ink);cursor:pointer;transition:transform .3s var(--ease),border-color .2s,color .2s;-webkit-tap-highlight-color:transparent}
+
+.d-inner{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--pad) var(--pad)}
+/* a slim scrollbar in the ink colour, not the system grey. Firefox reads the standard properties; Chrome, Edge and Safari
+   the ::-webkit-scrollbar ones, which also leave out the arrow buttons (Chrome ignores them once the standard ones are set).
+   Those only where scrollbars take room, as on Windows (script.js adds .classic-sb): the overlay ones of macOS stay as they are */
+@supports not selector(::-webkit-scrollbar){.d-inner{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 24%,transparent) transparent}}
+.classic-sb .d-inner::-webkit-scrollbar{width:8px}
+.classic-sb .d-inner::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 24%,transparent) padding-box;border:1px solid transparent;border-radius:4px}
+.d-inner:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-6px;border-radius:0}   /* inset: the sheet clips anything outside */
+.d-inner.quiet:focus-visible{outline:none}   /* the focus the sheet gives its text on opening draws no ring */
+.d-figure{margin:0 0 32px}
+.d-img{aspect-ratio:16/9;background:var(--slot);overflow:hidden;border:1px solid var(--line)}
+.d-img:not(.has){max-height:42vh;max-height:42dvh}   /* an empty slot never fills a short screen */
+/* a real picture sits on a soft mat, like a mounted plate; it keeps its own proportions */
+.d-img.has{aspect-ratio:auto;padding:clamp(10px,2.4vw,22px);border-color:transparent}
+.d-img img{display:block;width:auto;height:auto;max-width:100%;max-height:min(60vh,640px);max-height:min(60dvh,640px);margin:0 auto;filter:brightness(var(--img-dim,1));transition:opacity .4s var(--ease)}
+/* a picture fades in once it has loaded, instead of popping in (script.js marks it .loaded) */
+.js :is(.thumb,.d-img) img:not(.loaded){opacity:0}
+.d-figure figcaption{margin-top:12px;font-size:17px;font-style:italic;color:var(--muted);line-height:1.45;text-wrap:pretty}
+:root[data-lang=zh] .d-figure figcaption{font-style:normal;font-size:15px;line-height:1.75}
+/* the English caption is italic, so a title marked *italic* in it is set upright, as in print */
+.d-figure figcaption em,:root[data-lang=zh] .d-figure figcaption[lang=en] em{font-style:normal}
+.d-figure figcaption a,.d-body a{color:var(--cinnabar);text-decoration-thickness:1px;text-underline-offset:3px}
+/* the entry's group, a quiet line just above its title */
+.d-group{margin:0 0 10px;font-size:16px;line-height:1.4;color:var(--muted);letter-spacing:.01em;text-wrap:balance}
+:root[data-lang=zh] .d-group{font-style:normal;font-size:15px;letter-spacing:.06em}
+.d-title{font-size:clamp(32px,4.5vw,44px);line-height:1.1}
+:root[data-lang=zh] .d-title{font-size:clamp(26px,3.6vw,34px);line-height:1.4;font-weight:500}
+.d-title::after{content:"";display:block;width:56px;height:1px;background:color-mix(in srgb,var(--ink) 40%,transparent);margin:22px 0 26px}
+.d-body p{margin:0 0 1.1em;max-width:62ch;text-wrap:pretty}
+.d-body p:last-child{margin-bottom:0}
+:root[data-lang=en] .d-body p{font-variant-numeric:oldstyle-nums proportional-nums}
+:root[data-lang=zh] .d-body p{max-width:38em;text-align:justify;text-indent:2em;margin-bottom:.75em}
+/* two-line drop cap: a float in Firefox, true initial-letter alignment where supported */
+.d-body p:first-child::first-letter{font-size:3.5em;float:left;line-height:.8;padding:.05em .08em 0 0;color:var(--cinnabar)}
+@supports (initial-letter:2) or (-webkit-initial-letter:2){
+  .d-body p:first-child::first-letter{float:none;font-size:inherit;line-height:inherit;padding:0;margin-inline-end:.1em;-webkit-initial-letter:2;initial-letter:2}
+}
+/* Chinese has no drop-cap tradition: keep the first character as plain text */
+:root[data-lang=zh] .d-body p:first-child::first-letter{font-size:inherit;float:none;padding:0;margin:0;color:inherit;-webkit-initial-letter:normal;initial-letter:normal}
+/* a small square end mark, as in printed essays */
+.d-body p:last-child::after{content:"";display:inline-block;width:.38em;height:.38em;margin-left:.5em;background:var(--cinnabar);vertical-align:.04em}
+/* the entry's sources under its text: small and quiet, like the credit line on a museum label */
+.d-cite{max-width:calc(62ch * 19 / 16);margin:2em 0 0;padding-top:.75em;border-top:1px solid var(--line);color:var(--muted);font-size:16px;line-height:1.5;font-variant-numeric:oldstyle-nums proportional-nums}
+.d-cite-l{font-style:italic}
+:root[data-lang=zh] .d-cite{max-width:calc(38em * 17 / 15);font-size:15px}   /* the rule above it spans the same width as the text */
+:root[data-lang=zh] .d-cite-l{font-style:normal;font-weight:500;letter-spacing:.06em}
+:root[data-lang=zh] .d-cite [lang=en]{font-size:16px}
+.d-cite a{color:var(--cinnabar);text-decoration-thickness:1px;text-underline-offset:3px}
+/* the entries either side, at the foot of the text: like the "next plate" line of a catalogue */
+.d-nav{display:flex;justify-content:space-between;gap:24px;max-width:62ch;margin-top:2.2em;padding-top:1em;border-top:1px solid var(--line)}
+.d-nav:empty{display:none}
+:root[data-lang=zh] .d-nav{max-width:38em}
+.d-cite:not([hidden])+.d-nav{margin-top:1.6em;padding-top:0;border-top:0}   /* under a source line, its rule is enough */
+.d-step{all:unset;display:flex;flex-direction:column;gap:3px;max-width:48%;min-height:44px;cursor:pointer;font-size:17px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+.d-step[data-step="1"]{margin-left:auto;align-items:flex-end;text-align:end}
+.d-step-l{color:var(--muted);font-size:15px;font-style:italic}
+:root[data-lang=zh] .d-step-l{font-style:normal;letter-spacing:.06em}
+.d-step-no{font:italic 400 16px/1 var(--en);color:var(--cinnabar);font-variant-numeric:oldstyle-nums}
+.d-step[data-step="1"] .t{background-position:100% 100%}   /* its underline draws in from the right */
+.d-step:focus-visible{outline:2px solid var(--cinnabar);outline-offset:4px}
+.d-step:focus-visible .t{background-size:100% 1px}
+.d-done{display:none}   /* "Back to entries" at the end of the text: phones only (see below) */
+
+/* ---- English standing in for a missing Chinese translation (script.js marks it lang="en") keeps English type ---- */
+:root[data-lang=zh] [lang=en]:not(.lang-opt){font-family:var(--en);letter-spacing:normal}
+:root[data-lang=zh] :is(h1,h2,h3,h4)[lang=en]{font-weight:500}
+:root[data-lang=zh] :is(.card p,.more,.foot p,.slot span,figcaption,.d-group)[lang=en]{font-weight:400}
+:root[data-lang=zh] :is(.subtitle,.foot p,.slot span,figcaption,.cards .empty)[lang=en],:root[data-lang=zh] [lang=en] em{font-style:italic}
+:root[data-lang=zh] .group-h[lang=en]{font-size:var(--gh);font-weight:400}
+:root[data-lang=zh] .card-title[lang=en]{font-size:25px;line-height:1.15}
+:root[data-lang=zh] .card p[lang=en]{font-size:17px;line-height:1.55}
+:root[data-lang=zh] .slot [lang=en]{padding-left:0;font-size:16px}
+:root[data-lang=zh] .d-title[lang=en]{font-size:clamp(32px,4.5vw,44px);line-height:1.1}
+:root[data-lang=zh] .d-body[lang=en]{font-size:19px;line-height:1.65}
+:root[data-lang=zh] .d-body[lang=en] p{max-width:62ch;text-align:start;text-indent:0}
+:root[data-lang=zh] .d-figure figcaption[lang=en]{font-size:17px;line-height:1.45}
+:root[data-lang=zh] .d-group[lang=en]{font-size:16px;letter-spacing:.01em}
+
+/* ---- hover: only on devices that really hover, so nothing sticks after a tap ---- */
+@media (hover:hover){
+  .card:hover{transform:translateY(-2px);box-shadow:0 1px 0 var(--line),0 18px 32px -26px var(--shadow);border-color:color-mix(in srgb,var(--ink) 24%,var(--line))}
+  .card:hover .thumb img{transform:scale(1.03);filter:none}
+  .card:hover .card-title .t{background-size:100% 1px}
+  .card:hover .more{color:var(--cinnabar)}
+  .card:hover .more svg{transform:translateX(4px)}
+  .lang-opt:hover{color:var(--ink)}
+  .close:hover{border-color:var(--cinnabar);color:var(--cinnabar);transform:rotate(90deg)}
+  .card:active{transform:translateY(0);transition-duration:.12s}   /* a pressed plate settles back onto the page */
+  .d-step:hover .t{background-size:100% 1px}
+}
+@media (hover:none){.card:active{transform:scale(.985);transition-duration:.12s}}
+
+/* ---- motion ---- */
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}   /* in-page links (the site name, "Skip to entries") glide; script.js jumps where it must not be seen */
+  .ready .seal{animation:stamp .8s .1s cubic-bezier(.2,.9,.25,1) both}
+  .ready :is(.cards li,.group-h){animation:rise .6s var(--ease) both;animation-delay:calc(min(var(--i), 8) * 70ms)}   /* a caption rises with its first plate */
+  .catalogue.settled :is(.cards li,.group-h){animation:none}
+  /* the sheet grows out of the card that was clicked (script.js sets --from) and turns opaque early, so the page never shows through its text */
+  .detail[open]{transform-origin:var(--from,50% 100%);animation:dim .18s ease-out,settle .45s var(--ease)}
+  .detail[open]::backdrop{animation:dim .3s ease-out}
+  .detail[open] .d-inner>*{animation:lift .55s var(--ease) both}
+  .detail[open] .d-inner>:nth-child(2){animation-delay:50ms}
+  .detail[open] .d-inner>:nth-child(3){animation-delay:90ms}
+  .detail[open] .d-inner>:nth-child(n+4){animation-delay:130ms}
+  .detail.closing{animation:fall .26s ease-in forwards}          /* .26s matches the timer in script.js */
+  .detail.closing::backdrop{animation:undim .26s ease forwards}  /* a new name, so it really restarts */
+  /* the picture's flight between card and sheet (script.js names both pictures "plate"; View Transitions only) */
+  ::view-transition-group(plate){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.75,.15,1)}
+  ::view-transition-image-pair(plate){overflow:clip}
+  ::view-transition-old(plate),::view-transition-new(plate){height:100%;object-fit:cover;object-position:var(--plate-focus,50% 50%);animation:none}
+  .vt-open::view-transition-old(plate),.vt-close::view-transition-new(plate){opacity:0}   /* the large picture flies; the small one is only its landing place */
+  .vt-open::view-transition-old(root),.vt-open::view-transition-new(root){animation:none}   /* the sheet and the dimming bring themselves in */
+  .vt-close::view-transition-group(plate){animation-duration:.38s}
+  .vt-close::view-transition-old(root),.vt-close::view-transition-new(root){animation-duration:.3s}
+  ::view-transition-old(sheet){animation:fall .24s ease-in both}
+  .detail.morph .d-figure{animation:none}
+  .detail.morph .d-figure figcaption{animation:lift .55s .25s var(--ease) both}   /* it rises as the picture lands (started with the flight, software rendering could leave it unpainted) */
+}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes lift{from{opacity:0;transform:translateY(10px)}}
+@keyframes settle{from{transform:translateY(12px) scale(.97)}}
+/* --o, --t, --bo: where the opening had got to when the sheet was closed (script.js), so the exit never jumps */
+@keyframes fall{from{opacity:var(--o,1);transform:var(--t,none)}to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes fade-out{from{opacity:var(--o,1);transform:var(--t,none)}to{opacity:0;transform:var(--t,none)}}   /* a sheet dragged down fades where it was let go */
+@keyframes dim{from{opacity:0}to{opacity:1}}
+@keyframes undim{from{opacity:var(--bo,1)}to{opacity:0}}
+@keyframes stamp{from{opacity:0;transform:rotate(-3deg) scale(1.16)}55%{opacity:1}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+@keyframes reveal{to{opacity:1}}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@keyframes sheet-down{from{transform:var(--t,none)}to{transform:translateY(100%)}}
+
+/* ---- phones ---- */
+@media (max-width:600px){
+  body{font-size:18px}
+  .top{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px}
+  .brand{font-size:17px}
+  .detail{width:100%;max-width:100%;max-height:100vh;max-height:100dvh;margin:auto 0 0}
+  .sheet{max-height:92vh;max-height:92dvh;border-radius:14px 14px 0 0;border-bottom:0;border-inline:0}
+  .sheet-bar{padding:8px 8px 8px var(--pad)}
+  .d-inner{padding:0 var(--pad) calc(var(--pad) + env(safe-area-inset-bottom))}
+  .d-figure{margin:0 calc(-1 * var(--pad)) 28px}
+  .d-img{border-inline:0}
+  .d-figure figcaption{padding-inline:var(--pad)}
+  :root[data-lang=en] :is(.card p,.d-body p,.d-figure figcaption),:is(.card p,.d-body,.d-figure figcaption)[lang=en]{-webkit-hyphens:auto;hyphens:auto}
+  .d-done{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:36px;padding:0 16px;border:1px solid var(--line);background:transparent;color:var(--ink);font:16px/1.2 var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .sheet-bar{touch-action:none}   /* its vertical drags belong to the drag-to-close in script.js */
+}
+@media (min-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:960px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* short screens (a phone on its side, a small laptop window): give the sheet more of the height */
+@media (min-width:601px) and (max-height:520px){
+  .detail,.sheet{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+}
+/* on phones the sheet slides up from the bottom edge and back down */
+@media (max-width:600px) and (prefers-reduced-motion:no-preference){
+  .detail[open]{animation:sheet-up .46s cubic-bezier(.22,.8,.24,1)}
+  .detail.closing{animation:sheet-down .26s cubic-bezier(.4,0,.9,.6) forwards}
+}
+
+/* ---- fallbacks and preferences ---- */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+  .top.scrolled{background-color:var(--paper)}
+  .card:hover{border-color:var(--muted)}
+  .d-title::after{background:var(--line)}
+}
+@media (forced-colors:active){
+  .lang-opt[aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .fade,.top,.card,.card-title .t,.d-step .t,.more,.more svg,.lang-opt,.lang-opt span::after,.close,.sheet-bar{transition:none}
+  .card:hover,.card:active,.card:hover .thumb img,.card:hover .more svg,.close:hover{transform:none}
+  :is(.thumb,.d-img) img{transition:opacity .2s}   /* only the quick fade-in of a loaded picture */
+  /* the entry sheet still appears and leaves, but only fades, quickly (.16s matches the timer in script.js) */
+  .detail[open],.detail[open]::backdrop{animation:dim .16s ease}
+  .detail.closing{animation:fade-out .16s ease forwards}
+  .detail.closing::backdrop{animation:undim .16s ease forwards}
+}
+
+/* ---- print: the catalogue on paper; with an entry open, just that entry, in full (script.js copies it into the page) ---- */
+@media print{
+  body{background:none}
+  .top,.skip,.lang,.close,.notice,.detail{display:none}
+  .fade,.js :is(.thumb,.d-img) img{opacity:1 !important;animation:none !important}
+  .cards li,.d-img,.source-list li,.group-h{break-inside:avoid}   /* a group caption keeps its numeral */
+  .group-h,.gallery-head,.sources-head{break-after:avoid}
+  .card{box-shadow:none}
+  html.locked{overflow:visible}   /* a long entry flows onto a second sheet of paper */
+  .print-one body>:not(.print-entry){display:none}
+  .print-entry .d-no{display:block;margin-bottom:12px}
+}
+@media screen{.print-entry{display:none}}
